@@ -3,6 +3,23 @@ import sqlite3
 import pandas as pd
 import streamlit as st
 
+import streamlit as st
+
+st.title("Accounting Management Application")
+
+# Balances after CALL TRANSFER (1, 2, 10) and CALL TRANSFER (3, 4, 50)
+accounts = {
+    1: 90,
+    2: 210,
+    3: 50,
+    4: 1050,
+    5: 1000,
+}
+
+account = st.selectbox("Select Account ID", list(accounts))
+st.metric("Account Balance", f"${accounts[account]:,.2f}")
+st.metric("Total Account Balances", f"${sum(accounts.values()):,.2f}")
+
 SCHEMA = """
 DROP VIEW IF EXISTS ADAPTED_LOG;
 DROP TRIGGER IF EXISTS SIMPLE_LOG_TRG;

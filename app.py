@@ -3,23 +3,6 @@ import sqlite3
 import pandas as pd
 import streamlit as st
 
-import streamlit as st
-
-st.title("Accounting Management Application")
-
-# Balances after CALL TRANSFER (1, 2, 10) and CALL TRANSFER (3, 4, 50)
-accounts = {
-    1: 90,
-    2: 210,
-    3: 50,
-    4: 1050,
-    5: 1000,
-}
-
-account = st.selectbox("Select Account ID", list(accounts))
-st.metric("Account Balance", f"${accounts[account]:,.2f}")
-st.metric("Total Account Balances", f"${sum(accounts.values()):,.2f}")
-
 SCHEMA = """
 DROP VIEW IF EXISTS ADAPTED_LOG;
 DROP TRIGGER IF EXISTS SIMPLE_LOG_TRG;
@@ -91,7 +74,6 @@ def transfer(conn, account_from, account_to, amount):
         raise ValueError("Transfer amount must be positive.")
 
     with conn:  # commits on success, rolls back everything on error
-        # 1. Debit transaction
         new_id = conn.execute(
             "SELECT COALESCE(MAX(TransactionID), 0) + 1 FROM TRANSACTIONS"
         ).fetchone()[0]
@@ -99,13 +81,11 @@ def transfer(conn, account_from, account_to, amount):
             "INSERT INTO TRANSACTIONS VALUES (?, ?, 'D', CURRENT_TIMESTAMP)",
             (new_id, account_from),
         )
-        # 2. Subtract from sender (trigger logs to SIMPLE_LOG)
         conn.execute(
             "UPDATE ACCOUNTS SET AccountBalance = AccountBalance - ? "
             "WHERE AccountID = ?",
             (amount, account_from),
         )
-        # 3. Credit transaction
         new_id = conn.execute(
             "SELECT COALESCE(MAX(TransactionID), 0) + 1 FROM TRANSACTIONS"
         ).fetchone()[0]
@@ -113,7 +93,6 @@ def transfer(conn, account_from, account_to, amount):
             "INSERT INTO TRANSACTIONS VALUES (?, ?, 'C', CURRENT_TIMESTAMP)",
             (new_id, account_to),
         )
-        # 4. Add to receiver (trigger logs to SIMPLE_LOG)
         conn.execute(
             "UPDATE ACCOUNTS SET AccountBalance = AccountBalance + ? "
             "WHERE AccountID = ?",
